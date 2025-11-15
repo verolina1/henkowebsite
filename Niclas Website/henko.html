@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NVH – Henko Market Research</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg: #000;
+      --accent: #e6007e;
+      --text: #f5f5f5;
+      --transition-fast: .22s ease-out;
+      --transition-med: .42s cubic-bezier(.22,.61,.36,1);
+
+      /* responsive circle + logo sizes */
+      --circle-size: clamp(200px, 34vw, 420px);    /* äußere Kreisgröße (skaliert mit Viewport) */
+      --logo-size: calc(var(--circle-size) * 0.86); /* sichtbares Logo innerhalb des Kreises */
+      --base-offset: calc(var(--circle-size) / 2 + 18px); /* Abstand vom Mittelpunkt zur Außenkante */
+      --item-spacing: clamp(88px, 9vw, 160px);     /* horizontaler Abstand zwischen Menüpunkten */
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:"Poppins",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      font-weight:300; /* schlanke Typografie für eleganten Look */
+      letter-spacing:0.01em;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      text-rendering:optimizeLegibility;
+      background:var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    /* HERO / ZENTRUM */
+    .hero{display:flex;align-items:center;justify-content:center;min-height:100vh;position:relative}
+    .hero-inner{
+      position:relative;
+      width:var(--circle-size);
+      height:var(--circle-size);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      user-select:none;
+      z-index:20;
+    }
+
+    /* Glow / Spotlight (zentriert) */
+    .hero-inner::before{
+      content:"";
+      position:absolute;
+      left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      width: calc(var(--circle-size) * 2);
+      height: calc(var(--circle-size) * 2);
+      border-radius:50%;
+      background: radial-gradient(circle, rgba(230,0,126,.22), transparent 60%);
+      filter: blur(18px);
+      opacity:.85;
+      pointer-events:none;
+      z-index:0;
+    }
+
+    /* Kreis + Logo (präsent & responsiv) */
+    .logo-circle{
+      width:var(--circle-size);
+      height:var(--circle-size);
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:10;
+      background: linear-gradient(180deg, rgba(230,0,126,0.06), rgba(0,0,0,0.02));
+      animation: pulse 2000ms infinite;
+      will-change:transform,box-shadow;
+      box-shadow: 0 14px 48px rgba(0,0,0,0.65), inset 0 2px 0 rgba(255,255,255,0.02);
+    }
+    .logo-circle img{
+      width:var(--logo-size);
+      height:var(--logo-size);
+      object-fit:contain;
+      display:block;
+      border-radius:50%;
+      image-rendering: optimizeQuality;
+    }
+
+    @keyframes pulse{
+      0%{transform:scale(1);box-shadow:0 16px 48px 0 rgba(230,0,126,.10)}
+      45%{transform:scale(1.046);box-shadow:0 40px 80px 18px rgba(230,0,126,.12)}
+      75%{transform:scale(1.02);box-shadow:0 26px 60px 10px rgba(230,0,126,.08)}
+      100%{transform:scale(1);box-shadow:0 16px 48px 0 rgba(230,0,126,0)}
+    }
+
+    /* MENU (seitlich, auf Höhe der Mitte des Logos) */
+    .menu{
+      position:absolute;
+      inset:0;
+      z-index:15;
+      pointer-events:none;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .menu-list{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      list-style:none;
+      padding:0;
+      margin:0;
+      width:0;
+      height:0;
+      pointer-events:none;
+      display: flex;
+      justify-content: center; /* Zentriert die Menüpunkte */
+      gap: 20px; /* Abstand zwischen den Menüpunkten */
+    }
+
+    /* Start: alle Items zentriert übereinander (unsichtbar) */
+    .menu-item{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%) scale(.62);
+      opacity:0;
+      pointer-events:none;
+      transition: transform var(--transition-med), opacity var(--transition-med);
+      will-change:transform,opacity;
+    }
+
+    .menu-link{
+      display:inline-block;
+      color:var(--accent);
+      text-decoration:none;
+      padding:8px 12px;
+      border-radius:10px;
+      background:transparent;
+      transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-med);
+      -webkit-tap-highlight-color: transparent;
+      font-weight:300; /* schlankere Menü-Schrift */
+      font-size:1rem;
+      letter-spacing:0.06em;
+    }
+    .menu-link:hover,
+    .menu-link:focus{
+      background: rgba(230,0,126,0.10);
+      color:#fff;
+      transform: translateY(-3px);
+      outline:none;
+    }
+
+    /* Beim Hover über das Logo (oder bei body.menu-open) fahren die Items seitlich aus.
+       Position: auf Höhe der Mitte (translateY(0)), X-Offsets kombiniert aus Basis-Abstand (Kreisradius) und Item-Spacing. */
+    .hero-inner:hover ~ .menu .menu-item,
+    body.menu-open .menu .menu-item{
+      opacity:1;
+      pointer-events:auto;
+    }
+
+    /* linke Seite (2 Items) */
+    .hero-inner:hover ~ .menu .menu-item:nth-child(1),
+    body.menu-open .menu .menu-item:nth-child(1){
+      transform: translate(-50%,-50%) translateX(calc(-1 * var(--base-offset) - (3 * var(--item-spacing) / 2))) translateY(0) scale(1);
+      transition-delay: 0s;
+    }
+    .hero-inner:hover ~ .menu .menu-item:nth-child(2),
+    body.menu-open .menu .menu-item:nth-child(2){
+      transform: translate(-50%,-50%) translateX(calc(-1 * var(--base-offset) - (1 * var(--item-spacing) / 2))) translateY(0) scale(1);
+      transition-delay: 0.04s;
+    }
+
+    /* rechte Seite (2 Items) */
+    .hero-inner:hover ~ .menu .menu-item:nth-child(3),
+    body.menu-open .menu .menu-item:nth-child(3){
+      transform: translate(-50%,-50%) translateX(calc(var(--base-offset) + (1 * var(--item-spacing) / 2))) translateY(0) scale(1);
+      transition-delay: 0.08s;
+    }
+    .hero-inner:hover ~ .menu .menu-item:nth-child(4),
+    body.menu-open .menu .menu-item:nth-child(4){
+      transform: translate(-50%,-50%) translateX(calc(var(--base-offset) + (3 * var(--item-spacing) / 2))) translateY(0) scale(1);
+      transition-delay: 0.12s;
+    }
+
+    /* Small screens: Menüpunkte näher am Kreis und in einer Reihe unterhalb/seitlich anordnen, gut erreichbar */
+    @media (max-width: 768px){
+      :root{
+        --circle-size: clamp(160px, 46vw, 260px);
+        --logo-size: calc(var(--circle-size) * 0.86);
+        --base-offset: calc(var(--circle-size)/2 + 12px);
+        --item-spacing: clamp(64px, 9vw, 120px);
+      }
+
+      .menu-list{ transform: translate(-50%, -40%); } /* etwas näher an den Kreis */
+      .menu-item{ position:absolute; left:50%; }
+
+      /* Anordnung: von Mitte nach außen, kleinere Abstände */
+      .hero-inner:hover ~ .menu .menu-item:nth-child(1),
+      body.menu-open .menu .menu-item:nth-child(1){
+        transform: translate(-50%, calc(var(--circle-size) / 2 + 8px)) scale(1);
+        top:50%;
+        transition-delay:0s;
+      }
+      .hero-inner:hover ~ .menu .menu-item:nth-child(2),
+      body.menu-open .menu .menu-item:nth-child(2){
+        transform: translate(-50%, calc(var(--circle-size) / 2 + 48px)) scale(1);
+        top:50%;
+        transition-delay:0.04s;
+      }
+      .hero-inner:hover ~ .menu .menu-item:nth-child(3),
+      body.menu-open .menu .menu-item:nth-child(3){
+        transform: translate(-50%, calc(var(--circle-size) / 2 + 88px)) scale(1);
+        top:50%;
+        transition-delay:0.08s;
+      }
+      .hero-inner:hover ~ .menu .menu-item:nth-child(4),
+      body.menu-open .menu .menu-item:nth-child(4){
+        transform: translate(-50%, calc(var(--circle-size) / 2 + 128px)) scale(1);
+        top:50%;
+        transition-delay:0.12s;
+      }
+    }
+
+    /* Sektionen / Footer (leicht gekürzt) */
+    main{max-width:900px;margin:0 auto;padding:0 20px 120px}
+    section{padding:80px 0 40px;border-top:1px solid rgba(255,255,255,.05)}
+    section h2{
+      font-size:1.35rem;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      color:var(--accent);
+      margin-bottom:18px;
+      font-weight:400;
+    }
+    .tagline{
+      font-size:.88rem;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      color:rgba(255,255,255,.35);
+      margin-bottom:10px;
+      font-weight:300;
+    }
+    footer{position:fixed;left:0;bottom:0;width:100%;padding:10px 24px;display:flex;justify-content:flex-end;font-size:.8rem;background:linear-gradient(to top, rgba(0,0,0,.8), transparent);backdrop-filter:blur(6px)}
+    footer a{color:var(--accent);text-decoration:none;text-transform:uppercase;letter-spacing:.12em}
+
+    /* Video Hintergrund */
+    .background-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1; /* hinter dem Logo */
+      opacity: 0.5; /* optional: um das Video subtiler zu machen */
+    }
+    .hero {
+      position: relative;
+      overflow: hidden; /* um sicherzustellen, dass das Video nicht überläuft */
+    }
+
+    /* Kontaktformular (überarbeitet: dunkler, elegant, responsive) */
+    .contact-panel {
+      max-width: 640px;
+      margin: 24px auto;
+      padding: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .contact-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .contact-form .full { grid-column: 1 / -1; }
+    .contact-form label { display:block; font-size:.85rem; color:rgba(255,255,255,.55); margin-bottom:6px; font-weight:400; }
+    .contact-form input,
+    .contact-form textarea {
+      width:100%;
+      padding:12px 14px;
+      border-radius:10px;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.02);
+      color: var(--text);
+      resize: vertical;
+      transition: box-shadow .18s ease, transform .12s ease;
+      outline: none;
+    }
+    .contact-form input::placeholder,
+    .contact-form textarea::placeholder { color: rgba(255,255,255,0.32); }
+    .contact-form input:focus,
+    .contact-form textarea:focus {
+      box-shadow: 0 8px 30px rgba(230,0,126,0.10);
+      border-color: rgba(230,0,126,0.18);
+      transform: translateY(-1px);
+    }
+    .contact-actions {
+      display:flex;
+      gap:12px;
+      justify-content:flex-end;
+      align-items:center;
+      grid-column: 1 / -1;
+      margin-top:4px;
+    }
+    .btn {
+      appearance:none;
+      border:0;
+      cursor:pointer;
+      padding:10px 16px;
+      border-radius:10px;
+      font-weight:600;
+    }
+    .btn-accent {
+      background: linear-gradient(90deg, var(--accent), #ff2fa3 120%);
+      color:#fff;
+      box-shadow: 0 10px 30px rgba(230,0,126,0.12);
+    }
+    .btn-ghost {
+      background:transparent;
+      color:rgba(255,255,255,0.65);
+      border:1px solid rgba(255,255,255,0.04);
+    }
+    .form-note { color: rgba(255,255,255,0.42); font-size:.85rem; margin-right:auto; }
+    @media (max-width:720px){
+      .contact-form { grid-template-columns:1fr; }
+      .contact-actions{ justify-content:center; }
+    }
+    /* success / error toast */
+    .form-toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      z-index: 9999;
+      font-size: .95rem;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .28s ease, transform .28s ease;
+    }
+    .form-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* --- About Henko: visuals & animations --- */
+    .about {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 28px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .about-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.008));
+      border: 1px solid rgba(255,255,255,0.03);
+      padding: 20px;
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      transform: translateY(8px);
+      opacity: 0;
+      transition: transform .6s cubic-bezier(.22,.61,.36,1), opacity .6s ease;
+    }
+    .about-card.in{ transform: translateY(0); opacity: 1; }
+
+    .about-visual{
+      width:100%;
+      height:260px;
+      min-height:180px;
+      border-radius:12px;
+      overflow:hidden;
+      position:relative;
+      background: radial-gradient(ellipse at center, rgba(230,0,126,0.02), transparent 40%);
+      border:1px solid rgba(255,255,255,0.02);
+      box-shadow: inset 0 2px 20px rgba(230,0,126,0.02);
+    }
+    .about-visual svg{ width:100%; height:100%; display:block; }
+
+    .about-visual .pulse {
+      fill: none;
+      stroke: rgba(230,0,126,0.16);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      filter: blur(8px);
+      opacity: 0.9;
+      animation: pulseLines 6s infinite linear;
+    }
+    .about-visual .thin {
+      fill: none;
+      stroke: rgba(255,255,255,0.08);
+      stroke-width: 0.9;
+      stroke-linecap: round;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: moveLine 8s infinite linear;
+      opacity: 0.9;
+    }
+    @keyframes moveLine {
+      0% { stroke-dashoffset: 120; opacity:.7; }
+      50% { stroke-dashoffset: 40; opacity:1; }
+      100% { stroke-dashoffset: -120; opacity:.6; }
+    }
+    @keyframes pulseLines {
+      0% { transform: scale(1); opacity:.9; }
+      50% { transform: scale(1.03); opacity:.55; }
+      100% { transform: scale(1); opacity:.9; }
+    }
+
+    /* small responsive adjustments */
+    @media (max-width:980px){
+      .about{ grid-template-columns: 1fr; }
+      .about-visual{ order: -1; height:200px; }
+    }
+
+    /* Fokusbranchen: schwebende, ikonbasierte Kästchen */
+    .floating-grid{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .float-card{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+      padding:14px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.018), rgba(255,255,255,0.008));
+      border: 1px solid rgba(255,255,255,0.028);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      color: rgba(255,255,255,0.9);
+      transform: translateY(0);
+      transition: transform .28s ease, box-shadow .28s ease;
+      will-change: transform;
+      animation: floatY 6s ease-in-out infinite;
+    }
+    .float-card:hover{ transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 48px rgba(0,0,0,0.65); }
+    .float-card svg{ width:44px; height:44px; display:block; }
+    .float-card .label{ font-size:.92rem; color:rgba(255,255,255,0.9); letter-spacing:.02em; font-weight:400; text-align:center; }
+
+    /* subtle stagger so cards feel organic */
+    .float-card:nth-child(1){ animation-delay: 0s; }
+    .float-card:nth-child(2){ animation-delay: 0.12s; }
+    .float-card:nth-child(3){ animation-delay: 0.26s; }
+    .float-card:nth-child(4){ animation-delay: 0.38s; }
+    .float-card:nth-child(5){ animation-delay: 0.52s; }
+
+    @keyframes floatY{
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0); }
+    }
+
+    @media (max-width:720px){
+      .float-card{ padding:12px; }
+      .float-card svg{ width:38px; height:38px; }
+    }
+
+    /* Animated cards for Services list */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+      margin-bottom: 36px; /* zusätzlicher Abstand vor Fokusbranchen */
+      align-items: start;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.014), rgba(255,255,255,0.006));
+      border: 1px solid rgba(255,255,255,0.03);
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+      transform: translateY(18px) scale(.995);
+      opacity: 0;
+      transition: transform .52s cubic-bezier(.22,.61,.36,1), opacity .52s ease, box-shadow .28s ease;
+      will-change: transform, opacity;
+    }
+    .card.in { transform: translateY(0) scale(1); opacity: 1; }
+    .card:hover { box-shadow: 0 18px 48px rgba(0,0,0,0.64); transform: translateY(-6px) scale(1.01); }
+    .card h4 { margin:0 0 8px 0; font-size:0.95rem; color:var(--accent); font-weight:500; letter-spacing:0.04em; }
+    .card p { margin:0; color:rgba(255,255,255,0.86); font-weight:300; line-height:1.35; }
+
+    /* show description only on hover / click (cards) */
+    .card { cursor: pointer; position: relative; }
+    .card .desc {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateY(-6px);
+      transition: max-height .36s cubic-bezier(.22,.61,.36,1), opacity .36s ease, transform .28s ease;
+    }
+    .card:hover .desc,
+    .card.open .desc,
+    .card[aria-expanded="true"] .desc {
+      max-height: 420px; /* genug Platz für Text */
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .card .desc p { margin: 10px 0 0; color: rgba(255,255,255,0.86); font-weight:300; line-height:1.35; }
+    .card .title { display:block; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <video autoplay muted loop class="background-video">
+      <source src="assets/background.mp4" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+    <div class="hero-inner" id="heroLogo" aria-expanded="false" title="Menü öffnen">
+      <div class="logo-circle" aria-hidden="true">
+        <picture>
+          <source srcset="assets/logo.svg" type="image/svg+xml" />
+          <img src="assets/logo.png" srcset="assets/logo@2x.png 2x" alt="NVH Logo" width="160" height="160" />
+        </picture>
+      </div>
+    </div>
+
+    <nav class="menu" aria-hidden="true">
+      <ul class="menu-list" role="menu">
+        <li class="menu-item" role="none"><a class="menu-link" role="menuitem" href="#services">Services</a></li>
+        <li class="menu-item" role="none"><a class="menu-link" role="menuitem" href="#solutions">Solutions</a></li>
+        <li class="menu-item" role="none"><a class="menu-link" role="menuitem" href="#value">Book Your Next Value</a></li>
+        <li class="menu-item" role="none"><a class="menu-link" role="menuitem" href="#about">About Henko</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="services">
+      <div class="tagline">Precision Market Research</div>
+      <h2>Services</h2>
+
+      <!-- Animated cards for services: only title visible, description on hover / click -->
+      <div class="cards" id="servicesCards" role="list">
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Deep Insights</h4>
+          <div class="desc">
+            <p>Tiefenpsychologische Einblicke & Morphologie — projektive Verfahren, emotionale Bedeutungsfelder und visuelle Morphologie zur fundierten Interpretation von Motivationen und Bedeutungsstrukturen.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Market Insights</h4>
+          <div class="desc">
+            <p>Surveys, experimentelle Designs & statistische Analysen (deskriptiv, uni‑/multivariat) — zielgerichtete Datenerhebung und robuste Auswertung für belastbare Geschäftsentscheidungen.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Foresights</h4>
+          <div class="desc">
+            <p>Trendforschung, Desk Research & Marktanalyse — qualitativ und quantitativ kombiniert, um frühe Signale und strategische Chancen zu identifizieren.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Befragungen</h4>
+          <div class="desc">
+            <p>Kunden‑ und Mitarbeiterbefragungen: modular, repräsentativ und handlungsorientiert — von Fragebogenentwurf bis Ergebnisumsetzung.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Interviews & Fokusgruppen</h4>
+          <div class="desc">
+            <p>Einzelinterviews oder Gruppendiskussionen mit strukturierter Auswertung und tiefenpsychologischer Interpretation.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Leitfragen & Panel</h4>
+          <div class="desc">
+            <p>Leitfragenkonzeption, Panelmanagement und Stichprobensteuerung — für hohe Datenqualität und Reproduzierbarkeit.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Stichprobensteuerung</h4>
+          <div class="desc">
+            <p>Rekrutierung, Quotensteuerung und Qualitätskontrollen — methodisch sauber und transparent.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Ergebnisaufbereitung</h4>
+          <div class="desc">
+            <p>Erstellung von Ergebnispräsentationen, Dashboards und klaren Handlungsempfehlungen — verständlich und wirkungsorientiert.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Texterstellung</h4>
+          <div class="desc">
+            <p>Fragebögen, Reporttexte und redaktionelle Formate — präzise, lesefreundlich und zum Handeln anleitend.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Workshops & Maßnahmen</h4>
+          <div class="desc">
+            <p>Workshops zur Ergebnisinterpretation und Ableitung konkreter Maßnahmen — praxisnah und umsetzbar.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="solutions">
+      <div class="tagline">Tailor-Made Solutions</div>
+      <h2>Solutions</h2>
+      <p>Operative Instrumente und Testformate für valide Entscheidungen.</p>
+
+      <!-- Solutions als Karten: Titel sichtbar, Beschreibung bei Hover/Klick -->
+      <div class="cards" id="solutionsCards" role="list">
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Consumer & Shopper Insights</h4>
+          <div class="desc">
+            <p>Verstehen von Kaufentscheidungen: Kaufpfade, Entscheidungstreiber und Shopper-Journeys — kombiniert aus qualitativen und quantitativen Methoden.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Imageanalysen</h4>
+          <div class="desc">
+            <p>Markenwahrnehmung, Positionierung und Assoziationsanalysen mit klaren Handlungsempfehlungen zur Stärkung Ihres Markenauftritts.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Kundenzufriedenheit & Mitarbeiterbefragungen</h4>
+          <div class="desc">
+            <p>Modulare Erhebungen zur Messung von Zufriedenheit, Treiberanalysen und Priorisierung von Maßnahmen zur Leistungssteigerung.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Preistests, Konzept- & Werbewirkungstests</h4>
+          <div class="desc">
+            <p>Validierte Tests zur Preisbereitschaft, Konzeptoptimierung sowie Messung der Kommunikationseffekte über experimentelle und Tracking-Ansätze.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Produkttests & Usability</h4>
+          <div class="desc">
+            <p>Produktevaluationen und Usability-Tests zur Optimierung von Produktperformance und Nutzerführung in realen Nutzungsszenarien.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Werbemittel- & Konzepttests</h4>
+          <div class="desc">
+            <p>Optimierung von Kampagneninhalten und kreativen Konzepten mit Fokus auf Relevanz, Differenzierung und Wirkung.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Wettbewerbsbeobachtung & Marktanalysen</h4>
+          <div class="desc">
+            <p>Kontinuierliche Marktbeobachtung, Benchmarking und Marktgrößenschätzung zur strategischen Ableitung von Chancen.</p>
+          </div>
+        </article>
+
+        <article class="card" role="button" tabindex="0" aria-expanded="false">
+          <h4 class="title">Zielgruppen & Segmentierung</h4>
+          <div class="desc">
+            <p>Detaillierte Zielgruppenanalysen, Segmentierungsstudien und Personas zur präzisen Ansprache und Produkt-Positionierung.</p>
+          </div>
+        </article>
+      </div>
+
+      <h3>Fokusbranchen</h3>
+      <div class="floating-grid" aria-hidden="false">
+        <div class="float-card" role="listitem" title="Konsumgüter & Handel">
+          <!-- Shopping / box icon -->
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 6h18l-1.5 9h-15L3 6z" stroke="rgba(230,0,126,0.92)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="rgba(230,0,126,0.04)"/>
+            <path d="M7 6V4a2 2 0 012-2h6a2 2 0 012 2v2" stroke="rgba(230,0,126,0.7)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="label">Konsumgüter & Handel</div>
+        </div>
+
+        <div class="float-card" role="listitem" title="Industrie & Maschinenbau">
+          <!-- Gear icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z" stroke="rgba(230,0,126,0.92)" stroke-width="1.4" fill="rgba(230,0,126,0.03)"/>
+            <path d="M19.4 15a1.9 1.9 0 00.3-1.1 1.9 1.9 0 00-.3-1.1l1.5-1.2-2-3-1.9.5a6 6 0 00-1.3-.8L14 4h-4l-.3 2.3c-.45.2-.88.46-1.29.78L7.1 6.3l-2 3 1.5 1.2A1.9 1.9 0 006 13.9c0 .4.1.8.3 1.1L4.8 16.2l2 3 1.9-.5c.4.33.84.6 1.3.8L10 20h4l.3-2.3c.45-.2.88-.46 1.29-.78L16.9 18l2-3-1.5-1.2z" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" fill="none"/>
+          </svg>
+          <div class="label">Industrie & Maschinenbau</div>
+        </div>
+
+        <div class="float-card" role="listitem" title="Medien & Verlage">
+          <!-- Play / media icon -->
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2" stroke="rgba(230,0,126,0.9)" stroke-width="1.4" fill="rgba(230,0,126,0.02)"/>
+            <path d="M10 8l6 4-6 4V8z" fill="rgba(230,0,126,0.9)"/>
+          </svg>
+          <div class="label">Medien & Verlage</div>
+        </div>
+
+        <div class="float-card" role="listitem" title="Automobil & Fahrzeugbau">
+          <!-- Car icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 13l1.8-5.4A2 2 0 017 6h10a2 2 0 011.9 1.4L21 13" stroke="rgba(230,0,126,0.92)" stroke-width="1.4" fill="rgba(230,0,126,0.02)"/>
+            <circle cx="7.5" cy="17.5" r="1.6" fill="rgba(255,255,255,0.08)"/>
+            <circle cx="17.5" cy="17.5" r="1.6" fill="rgba(255,255,255,0.08)"/>
+          </svg>
+          <div class="label">Automobil & Fahrzeugbau</div>
+        </div>
+
+        <div class="float-card" role="listitem" title="Marketing, PR & Design">
+          <!-- Megaphone / marketing icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M3 11v2h4l7 4V7L7 11H3z" fill="rgba(230,0,126,0.9)"/>
+            <path d="M21 15.5V8.5a2 2 0 00-2-2h-4.5l-1-1H17a2 2 0 012 2v7l2 2z" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="label">Marketing, PR & Design</div>
+        </div>
+      </div>
+    </section>
+    <section id="value">
+      <div class="tagline">From Insight to Impact</div>
+      <h2>Book Your Next Value</h2>
+
+      <div class="contact-panel">
+        <form id="contactForm" class="contact-form" novalidate>
+          <div>
+            <label for="name">Name</label>
+            <input id="name" name="name" type="text" placeholder="Ihr Name" required>
+          </div>
+
+          <div>
+            <label for="company">Company</label>
+            <input id="company" name="company" type="text" placeholder="Firma / Organisation">
+          </div>
+
+          <div class="full">
+            <label for="email">E‑Mail</label>
+            <input id="email" name="email" type="email" placeholder="name@beispiel.de" required>
+          </div>
+
+          <div class="full">
+            <label for="subject">Betreff</label>
+            <input id="subject" name="subject" type="text" placeholder="Kurz: Anfrage / Projekt / Workshop">
+          </div>
+
+          <div class="full">
+            <label for="message">Nachricht</label>
+            <textarea id="message" name="message" rows="6" placeholder="Bitte beschreiben Sie kurz Ihr Anliegen, gewünschte Termine oder Budgetrahmen." required></textarea>
+          </div>
+
+          <div class="contact-actions full">
+            <div class="form-note">Wir öffnen Ihren Mail-Client mit vorausgefüllter Nachricht.</div>
+            <button type="button" class="btn btn-ghost" id="clearBtn">Leeren</button>
+            <button type="submit" class="btn btn-accent">Absenden</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div id="formToast" class="form-toast" role="status" aria-live="polite"></div>
+
+  </main>
+
+  <footer><a href="#impressum">Impressum</a></footer>
+
+  <script>
+    const hero = document.getElementById('heroLogo');
+    let pinned = false;
+    function openMenu(){ document.body.classList.add('menu-open'); hero.setAttribute('aria-expanded','true'); document.querySelector('.menu').setAttribute('aria-hidden','false') }
+    function closeMenu(){ if(!pinned){ document.body.classList.remove('menu-open'); hero.setAttribute('aria-expanded','false'); document.querySelector('.menu').setAttribute('aria-hidden','true') } }
+
+    hero.addEventListener('mouseenter', openMenu);
+    hero.addEventListener('mouseleave', closeMenu);
+    hero.addEventListener('click', ()=>{ pinned = !pinned; if(pinned) openMenu(); else closeMenu(); });
+
+    // Smooth scroll for internal links
+    document.querySelectorAll('a[href^="#"]').forEach(a=>{
+      a.addEventListener('click', e=>{
+        const id = a.getAttribute('href').slice(1);
+        const el = document.getElementById(id);
+        if(el){ e.preventDefault(); window.scrollTo({ top: el.offsetTop - 80, behavior:'smooth' }); pinned = false; closeMenu(); }
+      });
+    });
+
+    /* Kontaktformular: Mailto-Fallback + Toast */
+    (function(){
+      const form = document.getElementById('contactForm');
+      const toast = document.getElementById('formToast');
+      const clearBtn = document.getElementById('clearBtn');
+      function showToast(msg, time=4200){
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(()=> toast.classList.remove('show'), time);
+      }
+      clearBtn.addEventListener('click', ()=> form.reset());
+
+      form.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const data = {
+          name: form.name.value.trim(),
+          company: form.company.value.trim(),
+          email: form.email.value.trim(),
+          subject: form.subject.value.trim(),
+          message: form.message.value.trim()
+        };
+        if(!data.name || !data.email || !data.message){
+          showToast('Bitte Name, E‑Mail und Nachricht ausfüllen.');
+          return;
+        }
+
+        const to = 'veruschka.vhenko@gmx.de';
+        const subject = encodeURIComponent((data.subject || 'Website-Anfrage') + ' — ' + (data.company || data.name));
+        const bodyLines = [
+          `Name: ${data.name}`,
+          `Firma: ${data.company || '-'}`,
+          `E-Mail: ${data.email}`,
+          '',
+          'Nachricht:',
+          data.message
+        ];
+        const body = encodeURIComponent(bodyLines.join('\n'));
+        const mailto = `mailto:${to}?subject=${subject}&body=${body}`;
+
+        // try open mail client
+        window.location.href = mailto;
+        showToast('Ihr Mail-Client wurde geöffnet. Wenn nichts passiert, prüfen Sie Ihre Einstellungen.');
+        form.reset();
+      });
+    })();
+
+    // animate About section when visible
+    (function(){
+      const aboutCard = document.getElementById('aboutCard');
+      if(!aboutCard) return;
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{
+          if(e.isIntersecting) { aboutCard.classList.add('in'); io.disconnect(); }
+        });
+      }, { threshold: 0.28 });
+      io.observe(aboutCard);
+    })();
+
+    // reveal service cards with small stagger when visible
+    (function(){
+      const wrap = document.getElementById('servicesCards');
+      if(!wrap) return;
+      const cards = Array.from(wrap.querySelectorAll('.card'));
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(en=>{
+          if(en.isIntersecting){
+            cards.forEach((c,i)=> setTimeout(()=> c.classList.add('in'), i * 80));
+            io.disconnect();
+          }
+        });
+      }, { threshold: 0.12 });
+      io.observe(wrap);
+    })();
+
+    // reveal solution cards with small stagger when visible
+    (function(){
+      const wrap = document.getElementById('solutionsCards');
+      if(!wrap) return;
+      const cards = Array.from(wrap.querySelectorAll('.card'));
+      const io = new IntersectionObserver((entries)=>{
+        entries.forEach(en=>{
+          if(en.isIntersecting){
+            cards.forEach((c,i)=> setTimeout(()=> c.classList.add('in'), i * 90));
+            io.disconnect();
+          }
+        });
+      }, { threshold: 0.12 });
+      io.observe(wrap);
+    })();
+
+    // enable click / keyboard toggle for service cards (show description)
+    (function(){
+      const services = document.getElementById('servicesCards');
+      if(!services) return;
+      const cards = Array.from(services.querySelectorAll('.card'));
+      cards.forEach(card=>{
+        function toggle(open){
+          const isOpen = typeof open === 'boolean' ? open : !card.classList.contains('open');
+          card.classList.toggle('open', isOpen);
+          card.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        card.addEventListener('click', (e)=>{
+          // avoid toggling when inner links (none here) — general guard
+          toggle();
+        });
+        card.addEventListener('keydown', (e)=>{
+          if(e.key === 'Enter' || e.key === ' '){
+            e.preventDefault();
+            toggle();
+          }
+          if(e.key === 'Escape'){
+            toggle(false);
+          }
+        });
+      });
+      // close others when one opens (optional: keep multiple open by removing this)
+      services.addEventListener('click', (e)=>{
+        const target = e.target.closest('.card');
+        if(!target) return;
+        cards.forEach(c=> { if(c !== target) { c.classList.remove('open'); c.setAttribute('aria-expanded','false'); } });
+      });
+    })();
+
+    // enable click / keyboard toggle for solution cards (show description)
+    (function(){
+      const solutions = document.getElementById('solutionsCards');
+      if(!solutions) return;
+      const cards = Array.from(solutions.querySelectorAll('.card'));
+      cards.forEach(card=>{
+        function toggle(open){
+          const isOpen = typeof open === 'boolean' ? open : !card.classList.contains('open');
+          card.classList.toggle('open', isOpen);
+          card.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        card.addEventListener('click', ()=> toggle());
+        card.addEventListener('keydown', (e)=>{
+          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+          if(e.key === 'Escape'){ toggle(false); }
+        });
+      });
+      // close others when one opens
+      solutions.addEventListener('click', (e)=>{
+        const target = e.target.closest('.card');
+        if(!target) return;
+        cards.forEach(c=> { if(c !== target) { c.classList.remove('open'); c.setAttribute('aria-expanded','false'); } });
+      });
+    })();
+  </script>
+</body>
+</html>
